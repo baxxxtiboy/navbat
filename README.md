@@ -74,3 +74,34 @@ router.get("/my-bookings", authRequired, handler);                        // 401
 router.post("/services", authRequired, requireRole("owner", "admin"), h); // 403 boshqa rol
 // handler ichida: req.user = { id, role }
 ```
+
+## Telegram bildirishnomalar (modul 11)
+
+`server/telegram/`. `.env` ga qo'shing (token faqat `.env` da):
+
+```
+TELEGRAM_BOT_TOKEN=          # BotFather; bo'sh bo'lsa xabarlar konsolga chiqadi
+TELEGRAM_BOT_USERNAME=       # ixtiyoriy
+WEBHOOK_URL=                 # hostingda; bo'sh bo'lsa long polling
+TELEGRAM_WEBHOOK_SECRET=
+REMINDER_MINUTES_BEFORE=60
+```
+
+1. Foydalanuvchi `/profile` → "Telegram'ni ulash" → kod oladi → botga `/start KOD` → `chat_id` saqlanadi.
+2. Yangi / bekor qilingan bron haqida biznes egasiga xabar. Bron moduli chaqiradi:
+   ```js
+   import { notifyBookingCreated, notifyBookingCancelled } from "../telegram/index.mjs";
+   await notifyBookingCreated(booking.id);
+   await notifyBookingCancelled(booking.id, "client"); // yoki "owner"
+   ```
+3. `node-cron` har daqiqada: bron boshlanishidan 1 soat oldin mijozga eslatma (bir marta).
+
+| Method | URL | Javob |
+|---|---|---|
+| POST | `/api/telegram/link-code` | `201` `{ code, deepLink, expiresAt }` |
+| GET | `/api/telegram/status` | `{ linked, botUsername }` |
+| DELETE | `/api/telegram/link` | `200` uzildi · `404` ulanmagan |
+| POST | `/api/telegram/test` | test xabar · `409` ulanmagan |
+| POST | `/api/telegram/webhook` | Telegram uchun (`x-telegram-bot-api-secret-token`) |
+
+Hammasi (webhook'dan tashqari) `Authorization: Bearer <accessToken>` talab qiladi.
