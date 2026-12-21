@@ -1,36 +1,30 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Navbat
 
-## Getting Started
+Navbat helps people find businesses by name, category, and district.
 
-First, run the development server:
+## Local setup
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+1. Install dependencies with `npm install`.
+2. Copy `.env.example` to `.env.local` and set `DATABASE_URL` to your PostgreSQL connection string.
+3. Apply the database migration:
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+   ```powershell
+   psql "postgresql://postgres:password@localhost:5432/navbat" -f db/migrations/001_create_businesses.sql
+   ```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+   The database user must be allowed to enable the PostgreSQL `pg_trgm` extension.
+4. Add business records to the `businesses` table.
+5. Start the app with `npm run dev`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Business search API
 
-## Learn More
+`GET /api/businesses?q=&category=&district=&sort=rating&page=1&limit=10`
 
-To learn more about Next.js, take a look at the following resources:
+- `q` searches business names, descriptions, and addresses with `ILIKE`.
+- `category` and `district` are case-insensitive exact-match filters.
+- `sort` accepts `rating`, `name`, or `newest`.
+- `page` starts at 1; `limit` defaults to 10 and is capped at 50.
+- The response shape is `{ "data": [], "total": 0, "page": 1 }`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The migration adds trigram indexes for text search and indexes for category,
+district, rating, and creation date.
